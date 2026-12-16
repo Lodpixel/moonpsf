@@ -22,7 +22,7 @@ pub fn encode(
   table : Array[Mapping]?,
 ) -> Bytes raise FontError {
   let h = inspect(source)
-  let out = @buffer.new()
+  let out = Buffer()
   if table is Some(entries) && entries.length() != h.count {
     raise Invalid("Expected one mapping per glyph")
   }
