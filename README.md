@@ -1,0 +1,52 @@
+# MoonPSF
+
+用 MoonBit 读写 Linux 控制台点阵字体（PC Screen Font）。库直接处理解压后的 `Bytes`，不访问控制台；native CLI 使用 `moonbitlang/x/fs` 读写文件。支持 PSF1 和 PSF2 version 0。
+
+## 快速体验
+
+在仓库根目录使用 MoonBit 工具链、C 编译器和 Python 3 运行。示例生成一个自绘字形，不依赖系统字体。
+
+```sh
+moon build
+psf=_build/native/debug/build/cmd/moonpsf/moonpsf.exe
+tmp=$(mktemp -d)
+python3 examples/demo.py > "$tmp/demo.psf"
+"$psf" info "$tmp/demo.psf"
+"$psf" lookup "$tmp/demo.psf" A        # 0
+"$psf" missing "$tmp/demo.psf" ABBA   # U+42
+"$psf" svg "$tmp/demo.psf" 0 > "$tmp/A.svg"
+"$psf" convert "$tmp/demo.psf" 2 "$tmp/copy.psf"
+```
+
+打开 `A.svg` 查看预览。对于 `.psf.gz`，先用 `gzip -dc font.psf.gz > "$tmp/font.psf"` 解压。`convert` 第三个参数是目标版本（1 或 2），输出文件必须尚不存在。执行成功返回 0，参数、格式及文件错误返回 2。
+
+## 库接口
+
+在 `moon.pkg` 中导入 `"local/moonpsf" @psf`。完整签名见 [pkg.generated.mbti](pkg.generated.mbti)。
+
+```moonbit
+fn preview(data : Bytes, text : String) -> String? raise @psf.FontError {
+  let ids = @psf.index(data).lookup(text)
+  if ids.is_empty() { None } else { Some(@psf.svg(data, ids[0])) }
+}
+```
+
+- **检查和预览**：`inspect` 校验头部与位图范围；`glyph` 返回原始字节视图，`raster` 按 MSB 优先展开并忽略行尾填充。字形编号从 0 开始。CLI `info` 还会检查完整映射表。
+- **字符覆盖**：`index` 需要显式 Unicode 表。`lookup` 精确匹配单字符或完整序列，返回所有匹配编号；`mapping` 反查别名和组合序列。`missing` 按独立 Unicode 标量去重，保留首次出现顺序，不做归一化或文本塑形。
+- **重建字体**：`mappings` 返回可编辑的映射表。`encode(data, Psf2, Some(entries))` 保留位图并替换映射，每个字形一项；`None` 移除表。`convert` 解析原表再写出，规范化头部，不保留扩展头字节。PSF1 要求宽 8、高 1–255、256 或 512 个字形，字符须能用 UCS-2 表示且避开 `FFFE`、`FFFF`。不兼容时返回错误。
+
+## 验证
+
+```sh
+moon fmt --check
+moon check
+moon test
+moon build
+python3 tests/cli.py
+# 可选：需要 Linux kbd 的 psfgettable 和本地压缩字体
+python3 tests/corpus.py /usr/share/kbd/consolefonts
+```
+
+`tests/corpus.py` 在临时目录将字体重写为 PSF2，原 PSF1 再转回 PSF1。逐次比较尺寸、字形数量、位图字节及 `psfgettable` 的输出。测试不安装字体，仓库不分发系统字体。
+
+格式参考：[Linux kbd — The PSF file format](https://github.com/legionus/kbd/blob/master/docs/doc/font-formats/font-formats-1.html)。[MIT](LICENSE)。

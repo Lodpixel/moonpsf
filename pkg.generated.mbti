@@ -1,0 +1,63 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/moonpsf"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn convert(Bytes, Format) -> Bytes raise FontError
+
+pub fn encode(Bytes, Format, Array[Mapping]?) -> Bytes raise FontError
+
+pub fn glyph(Bytes, Int32) -> BytesView raise FontError
+
+pub fn index(Bytes) -> Index raise FontError
+
+pub fn inspect(Bytes) -> Header raise FontError
+
+pub fn mappings(Bytes) -> Array[Mapping]? raise FontError
+
+pub fn raster(Bytes, Int32) -> Array[String] raise FontError
+
+pub fn svg(Bytes, Int32) -> String raise FontError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror FontError {
+  Invalid(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Format {
+  Psf1
+  Psf2
+}
+
+#derive(@debug.Debug)
+pub struct Header {
+  format : Format
+  offset : Int32
+  count : Int32
+  width : Int32
+  height : Int32
+  size : Int32
+  has_table : Bool
+  sequences : Bool
+}
+
+type Index
+pub fn Index::lookup(Self, String) -> Array[Int32]
+pub fn Index::mapping(Self, Int32) -> Mapping?
+pub fn Index::missing(Self, String) -> Array[Char]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Mapping {
+  aliases : Array[Char]
+  sequences : Array[String]
+}
+
+// Type aliases
+
+// Traits
