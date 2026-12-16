@@ -1,0 +1,8 @@
+import {
+  "local/moonpsf" @psf,
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+}
+
+pkgtype(kind: "executable")
