@@ -29,7 +29,8 @@ with TemporaryDirectory() as tmp:
     assert run('svg', src, '00') == run('svg', src, '0')
     for invalid in ('1', '', '-1', '0.0', '1e-400', '2147483648', '0x0'):
         run('svg', src, invalid, status=2)
-    run('lookup', src, 'Z')
+    assert run('lookup', src, 'Z') == ''
+    assert run('missing', src, 'AAA') == ''
     run('info', dest, status=2)
     run(status=2)
     run('convert', src, '1', dest, status=2)
