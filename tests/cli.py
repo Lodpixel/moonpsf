@@ -11,6 +11,10 @@ CLI = '_build/native/debug/build/cmd/moonpsf/moonpsf.exe'
 def run(*args, status=0):
     proc = subprocess.run([CLI, *args], capture_output=True, text=True)
     assert proc.returncode == status, (args, proc.stdout, proc.stderr)
+    if status:
+        assert not proc.stdout and proc.stderr.strip(), (args, proc)
+    else:
+        assert not proc.stderr, (args, proc.stderr)
     return proc.stdout.strip()
 
 
@@ -22,7 +26,12 @@ with TemporaryDirectory() as tmp:
     assert run('lookup', src, 'A\u030a') == '0'
     assert run('missing', src, 'ABBA') == 'U+42'
     assert ET.fromstring(run('svg', src, '0')).attrib['viewBox'] == '0 0 8 7'
-    run('svg', src, '1', status=2)
+    assert run('svg', src, '00') == run('svg', src, '0')
+    for invalid in ('1', '', '-1', '0.0', '1e-400', '2147483648', '0x0'):
+        run('svg', src, invalid, status=2)
+    run('lookup', src, 'Z')
+    run('info', dest, status=2)
+    run(status=2)
     run('convert', src, '1', dest, status=2)
     assert not dest.exists()
     run('convert', src, '2', dest)

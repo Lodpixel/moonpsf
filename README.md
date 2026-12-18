@@ -18,7 +18,7 @@ python3 examples/demo.py > "$tmp/demo.psf"
 "$psf" convert "$tmp/demo.psf" 2 "$tmp/copy.psf"
 ```
 
-打开 `A.svg` 查看预览。对于 `.psf.gz`，先用 `gzip -dc font.psf.gz > "$tmp/font.psf"` 解压。`convert` 第三个参数是目标版本（1 或 2），输出文件必须尚不存在。执行成功返回 0，参数、格式及文件错误返回 2。
+打开 `A.svg` 查看预览。对于 `.psf.gz`，先用 `gzip -dc font.psf.gz > "$tmp/font.psf"` 解压。`convert` 第三个参数是目标版本（1 或 2），输出文件必须尚不存在。`svg` 接受从 0 开始的十进制整数编号。执行成功返回 0，参数、格式及文件错误返回 2。错误信息写入 stderr，stdout 仅用于命令结果。
 
 ## 库接口
 

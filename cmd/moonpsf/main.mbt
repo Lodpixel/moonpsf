@@ -21,13 +21,13 @@ fn run(args : Array[String]) -> Unit raise {
         println(id)
       }
     [_, "svg", path, id] => {
-      guard @json.parse(id) is Number(n, ..) &&
-        n >= 0 &&
-        n <= 2147483647.0 &&
-        n.to_int().to_double() == n else {
-        fail("Invalid glyph number")
+      guard !id.is_empty() && id.all(c => c.is_ascii_digit()) else {
+        fail("Expected a non-negative decimal glyph number")
       }
-      println(@psf.svg(@fs.read_file_to_bytes(path), n.to_int()))
+      let n = @string.parse_int(id, radix=10) catch {
+        _ => fail("Glyph number exceeds 2147483647")
+      }
+      println(@psf.svg(@fs.read_file_to_bytes(path), n))
     }
     [_, "convert", path, target, dest] => {
       let format : @psf.Format = match target {
@@ -47,10 +47,11 @@ fn run(args : Array[String]) -> Unit raise {
 
 ///|
 fn main {
-  run(@env.args()) catch {
-    e => {
-      println(e)
-      @env.exit(2)
-    }
+  try run(@env.args()) catch {
+    @psf.Invalid(reason) => eprintln("moonpsf: \{reason}")
+    e => eprintln(e)
+  } noraise {
+    _ => return
   }
+  @env.exit(2)
 }
