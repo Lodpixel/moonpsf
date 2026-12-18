@@ -43,10 +43,14 @@ fn preview(data : Bytes, text : String) -> String? raise @psf.FontError {
 
 ## 验证
 
+[GitHub Actions](.github/workflows/ci.yml) 在 main 推送和 PR 时检查格式、类型、公开接口、native CLI 和三个后端的库测试。Wasm GC 测试仅针对核心库，CLI 依赖 native 文件系统接口。真实字体对照需在有 kbd 和字体的环境中另行运行。
+
 ```sh
 moon fmt --check
 moon check
 moon test
+moon test -p local/moonpsf --target js
+moon test -p local/moonpsf --target wasm-gc
 moon build
 python3 tests/cli.py
 # 可选：需要 Linux kbd 的 psfgettable 和本地压缩字体
@@ -55,4 +59,4 @@ python3 tests/corpus.py /usr/share/kbd/consolefonts
 
 `tests/corpus.py` 在临时目录将字体重写为 PSF2，原 PSF1 再转回 PSF1。逐次比较尺寸、字形数量、位图字节及 `psfgettable` 的输出。测试不安装字体，仓库不分发系统字体。
 
-格式参考：[Linux kbd — The PSF file format](https://github.com/legionus/kbd/blob/master/docs/doc/font-formats/font-formats-1.html)。[MIT](LICENSE)。
+格式参考：[Linux kbd — The PSF file format](https://github.com/legionus/kbd/blob/master/docs/doc/font-formats/font-formats-1.html)。[MIT](LICENSE) · [第三方依赖与素材来源](THIRD_PARTY.md)。
