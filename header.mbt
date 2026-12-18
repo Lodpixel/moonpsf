@@ -12,6 +12,8 @@ pub(all) suberror FontError {
 }
 
 ///|
+/// Bitmap offset and per-glyph size are measured in bytes. `sequences` means
+/// the header permits sequences, not that any occur in the table.
 #derive(Debug)
 pub struct Header {
   format : Format
@@ -28,7 +30,7 @@ pub struct Header {
 // Called only after checking the minimum PSF2 header length.
 fn le(data : Bytes, i : Int32) -> Int32 raise FontError {
   guard data[i + 3] < 128 else {
-    raise Invalid("Field exceeds signed 32-bit range")
+    raise Invalid("PSF2 field at byte \{i} exceeds signed 32-bit range")
   }
   data[i].to_int() |
   (data[i + 1].to_int() << 8) |
@@ -61,14 +63,22 @@ pub fn inspect(data : Bytes) -> Header raise FontError {
       sequences: mode >= 4,
     }
   } else {
-    guard data.has_prefix(b"\x72\xb5\x4a\x86") && data.length() >= 32 else {
-      raise Invalid("Unknown magic or short PSF2 header")
+    guard data.has_prefix(b"\x72\xb5\x4a\x86") else {
+      raise Invalid("Expected PSF1 or PSF2 magic")
+    }
+    guard data.length() >= 32 else {
+      raise Invalid("Short PSF2 header (expected 32 bytes)")
     }
     let offset = le(data, 8)
     let flags = le(data, 12)
-    guard le(data, 4) == 0 && offset >= 32 && flags <= 1 else {
-      raise Invalid("Unsupported PSF2 header")
+    let version = le(data, 4)
+    guard version == 0 else {
+      raise Invalid("Unsupported PSF2 version \{version}")
     }
+    guard offset >= 32 && offset <= data.length() else {
+      raise Invalid("Invalid PSF2 bitmap offset \{offset}")
+    }
+    guard flags <= 1 else { raise Invalid("Unsupported PSF2 flags \{flags}") }
     let count = le(data, 16)
     let size = le(data, 20)
     let height = le(data, 24)
@@ -91,9 +101,13 @@ pub fn inspect(data : Bytes) -> Header raise FontError {
       sequences: flags == 1,
     }
   }
-  guard h.offset <= data.length() &&
-    h.count <= (data.length() - h.offset) / h.size else {
-    raise Invalid("Truncated bitmap")
+  // Both offsets are in bounds and size is positive. Check by division
+  // before any caller multiplies count by size in signed 32-bit arithmetic.
+  let available = (data.length() - h.offset) / h.size
+  guard h.count <= available else {
+    raise Invalid(
+      "Truncated bitmap: expected \{h.count} glyphs, found \{available}",
+    )
   }
   h
 }

@@ -49,9 +49,16 @@ pub fn mappings(data : Bytes) -> Array[Mapping]? raise FontError {
     if marker < 0xfe || (step == 2 && data[i + 1] != 0xff) {
       continue
     }
-    let text = read_segment(data[start:i], h.format)
+    let text = read_segment(data[start:i], h.format) catch {
+      Invalid(reason) =>
+        raise Invalid(
+          "\{reason} in glyph \{result.length()} (segment at byte \{start})",
+        )
+    }
     if in_seq {
-      guard !text.is_empty() else { raise Invalid("Empty sequence") }
+      guard !text.is_empty() else {
+        raise Invalid("Empty sequence at byte \{start}")
+      }
       entry.sequences.push(text)
     } else {
       for c in text {
@@ -71,7 +78,9 @@ pub fn mappings(data : Bytes) -> Array[Mapping]? raise FontError {
     }
   }
   guard result.length() == h.count else {
-    raise Invalid("Incomplete Unicode table")
+    raise Invalid(
+      "Incomplete Unicode table: expected \{h.count} entries, found \{result.length()}",
+    )
   }
   Some(result)
 }
