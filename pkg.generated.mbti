@@ -18,9 +18,9 @@ pub fn inspect(Bytes) -> Header raise FontError
 
 pub fn mappings(Bytes) -> Array[Mapping]? raise FontError
 
-pub fn raster(Bytes, Int32) -> Array[String] raise FontError
+pub fn raster(Bytes, Int32, max_pixels? : Int32) -> Array[String] raise FontError
 
-pub fn svg(Bytes, Int32) -> String raise FontError
+pub fn svg(Bytes, Int32, max_pixels? : Int32) -> String raise FontError
 
 // Errors
 #derive(@debug.Debug)

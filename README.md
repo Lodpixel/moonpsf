@@ -35,6 +35,12 @@ fn preview(data : Bytes, text : String) -> String? raise @psf.FontError {
 - **字符覆盖**：`index` 需要显式 Unicode 表。`lookup` 精确匹配单字符或完整序列，返回所有匹配编号；`mapping` 反查别名和组合序列。`missing` 按独立 Unicode 标量去重，保留首次出现顺序，不做归一化或文本塑形。
 - **重建字体**：`mappings` 返回可编辑的映射表。`encode(data, Psf2, Some(entries))` 保留位图并替换映射，每个字形一项；`None` 移除表。`convert` 解析原表再写出，规范化头部，不保留扩展头字节。PSF1 要求宽 8、高 1–255、256 或 512 个字形，字符须能用 UCS-2 表示且避开 `FFFE`、`FFFF`。不兼容时返回错误。
 
+### 输入与资源限制
+
+- `raster`、`svg` 和 CLI 预览默认每个字形最多 262,144 像素，避免小位图展开为过大的文本或 SVG。库调用可用 `@psf.svg(data, 0, max_pixels=524288)` 调整上限。`glyph` 仍可读取原始位图。CLI 会把整个文件读入内存，此限制仅针对预览。
+- `Header.sequences` 表示允许组合序列，不表示表中实际存在序列。PSF1 按严格模式解析：仅模式 4、5 接受序列标记，模式 2、3 中的序列标记会报错，即使部分 kbd 工具能读取它们。
+- `mappings` 和 `convert` 校验完整映射表及尾随数据；`encode` 使用传入的替换表，仅校验源文件头与位图。没有映射表时，`index` 返回错误，不假定编号等于字符编码。
+
 ## 验证
 
 ```sh
