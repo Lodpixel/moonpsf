@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install MoonBit stable
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check sources and public interface
+        run: |
+          moon version --all
+          moon update
+          moon fmt --check
+          moon check
+          moon info
+          git diff --exit-code -- '*.mbti'
+      - name: Test native library and CLI
+        run: |
+          moon test
+          moon build
+          python3 tests/cli.py
+      - name: Test portable library
+        run: |
+          moon test -p local/moonpsf --target js
+          moon test -p local/moonpsf --target wasm-gc
