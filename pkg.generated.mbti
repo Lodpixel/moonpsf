@@ -3,10 +3,13 @@ package "local/moonpsf"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn atlas(Bytes, columns? : Int32, max_pixels? : Int32) -> String raise FontError
+
+pub fn compare_fonts(Bytes, Bytes) -> Difference raise FontError
 
 pub fn convert(Bytes, Format) -> Bytes raise FontError
 
@@ -31,6 +34,32 @@ pub(all) suberror FontError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct CodeRange {
+  first : Int32
+  last : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Coverage {
+  glyphs : Int32
+  mapped_glyphs : Int32
+  scalars : Int32
+  sequences : Int32
+  ranges : Array[CodeRange]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Difference {
+  before_count : Int32
+  after_count : Int32
+  dimensions_changed : Bool
+  format_changed : Bool
+  table_presence_changed : Bool
+  bitmap_changed : Array[Int32]
+  mapping_changed : Array[Int32]
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Format {
   Psf1
@@ -50,14 +79,24 @@ pub struct Header {
 }
 
 type Index
+pub fn Index::coverage(Self) -> Coverage
 pub fn Index::lookup(Self, String) -> Array[Int32]
 pub fn Index::mapping(Self, Int32) -> Mapping?
 pub fn Index::missing(Self, String) -> Array[Char]
+pub fn Index::text_coverage(Self, String) -> TextCoverage
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Mapping {
   aliases : Array[Char]
   sequences : Array[String]
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub struct TextCoverage {
+  total : Int32
+  covered : Int32
+  percent : Double?
+  missing : Array[Int32]
 }
 
 // Type aliases
