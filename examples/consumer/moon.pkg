@@ -1,0 +1,5 @@
+import {
+  "Lodpixel/moonpsf" @psf,
+}
+
+pkgtype(kind: "executable")

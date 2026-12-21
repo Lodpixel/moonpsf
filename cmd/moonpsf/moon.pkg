@@ -1,5 +1,5 @@
 import {
-  "local/moonpsf" @psf,
+  "Lodpixel/moonpsf" @psf,
   "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",

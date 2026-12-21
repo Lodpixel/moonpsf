@@ -37,5 +37,7 @@ jobs:
           python3 tests/cli.py
       - name: Test portable library
         run: |
-          moon test -p local/moonpsf --target js
-          moon test -p local/moonpsf --target wasm-gc
+          moon test -p Lodpixel/moonpsf --target js
+          moon test -p Lodpixel/moonpsf --target wasm-gc
+      - name: Verify consumer against packaged sources
+        run: python3 tests/consumer.py

@@ -1,4 +1,8 @@
-name = "local/moonpsf"
+name = "Lodpixel/moonpsf"
+
+readme = "README.md"
+
+repository = "https://github.com/Lodpixel/moonpsf"
 
 version = "0.1.0"
 

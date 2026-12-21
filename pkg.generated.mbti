@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/moonpsf"
+package "Lodpixel/moonpsf"
 
 import {
   "moonbitlang/core/debug",
