@@ -1,4 +1,5 @@
 ///|
+/// Supported console font containers: PSF1 and PSF2 version zero.
 #derive(Debug, Eq)
 pub(all) enum Format {
   Psf1
@@ -6,6 +7,8 @@ pub(all) enum Format {
 }
 
 ///|
+/// Invalid data, unsupported conversion, invalid slot or exceeded preview budget.
+/// The string is a diagnostic for humans, not a stable error code.
 #derive(Debug)
 pub(all) suberror FontError {
   Invalid(String)

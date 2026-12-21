@@ -2,6 +2,24 @@
 
 用 MoonBit 读写 Linux 控制台点阵字体（PC Screen Font）。库直接处理解压后的 `Bytes`，不访问控制台；native CLI 使用 `moonbitlang/x/fs` 读写文件。支持 PSF1 和 PSF2 version 0。
 
+## 在其他 MoonBit 项目中使用
+
+当前是发布前版本，`Lodpixel/moonpsf` 为候选模块名。尚未发布到 Mooncakes，使用本地 `moon.work` 引用源码。以下命令从仓库根目录运行，创建临时工作区，不修改现有项目：
+
+```sh
+work=$(mktemp -d)
+cp -R examples/consumer "$work/app"
+mkdir "$work/library"
+moon package --target-dir "$work/artifacts"
+unzip -q "$work"/artifacts/publish/*.zip -d "$work/library"
+printf 'members = ["app", "library"]\n' > "$work/moon.work"
+(cd "$work/app" && moon run . --target native)
+```
+
+[独立示例](examples/consumer/main.mbt) 从内嵌 PSF2 数据读取字形，输出 `size=5x7`、`covered=1/2` 和字母 A 的点阵。也可直接运行 `python3 tests/consumer.py`，它会打包、解压、编译独立模块并核对完整输出。工作区优先解析本地模块，不需要 Mooncakes 登录。
+
+接入自己的应用时，让工作区包含应用和库两个目录，在应用的 `moon.mod` 的 `import` 块中添加 `"Lodpixel/moonpsf@0.1.0"`，在使用它的 `moon.pkg` 的 `import` 块中添加 `"Lodpixel/moonpsf" @psf`。详见 [示例模块](examples/consumer/moon.mod) 和 [包配置](examples/consumer/moon.pkg)。
+
 ## 完整字体图集
 
 ![MoonPSF 自绘数字图集](examples/digits.svg)
@@ -53,7 +71,7 @@ python3 examples/demo.py > "$tmp/demo.psf"
 
 ## 库接口
 
-在 `moon.pkg` 中导入 `"local/moonpsf" @psf`。完整签名见 [pkg.generated.mbti](pkg.generated.mbti)。
+完整签名见 [pkg.generated.mbti](pkg.generated.mbti)。以下示例使用上面的 `@psf` 别名。输入是解压后的 `Bytes`，字形编号从 0 开始，错误可通过 `catch { @psf.Invalid(reason) => ... }` 处理。
 
 ```moonbit
 fn preview(data : Bytes, text : String) -> String? raise @psf.FontError {
@@ -80,10 +98,11 @@ fn preview(data : Bytes, text : String) -> String? raise @psf.FontError {
 moon fmt --check
 moon check
 moon test
-moon test -p local/moonpsf --target js
-moon test -p local/moonpsf --target wasm-gc
+moon test -p Lodpixel/moonpsf --target js
+moon test -p Lodpixel/moonpsf --target wasm-gc
 moon build
 python3 tests/cli.py
+python3 tests/consumer.py
 # 可选：需要 Linux kbd 的 psfgettable 和本地压缩字体
 python3 tests/corpus.py /usr/share/kbd/consolefonts
 ```

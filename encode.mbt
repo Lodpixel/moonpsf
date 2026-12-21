@@ -16,6 +16,9 @@ fn emit_char(
 
 ///|
 /// Rebuild a canonical file from a bitmap source and replacement Unicode table.
+/// Pass None to strip the table, or one Mapping per glyph. The source table
+/// is ignored. Sequences must be nonempty; PSF1 rejects non-BMP scalars and
+/// U+FFFE/U+FFFF. No resampling or glyph removal is performed.
 pub fn encode(
   source : Bytes,
   format : Format,
@@ -87,6 +90,9 @@ pub fn encode(
 }
 
 ///|
+/// Validate the entire font and re-encode it, preserving bitmap bytes and
+/// Unicode keys but discarding header extensions. PSF1 requires 256 or 512
+/// glyphs of width 8 and height 1 through 255, with representable mappings.
 pub fn convert(data : Bytes, format : Format) -> Bytes raise FontError {
   encode(data, format, mappings(data))
 }

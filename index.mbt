@@ -2,6 +2,7 @@
 type Hits = Map[String, Array[Int32]]
 
 ///|
+/// Exact Unicode keys mapped to zero-based glyph slots. Create with `index`.
 struct Index {
   entries : Array[Mapping]
   hits : Hits
@@ -34,6 +35,8 @@ pub fn index(data : Bytes) -> Index raise FontError {
 }
 
 ///|
+/// Find an exact scalar or sequence without normalization. Returns a fresh
+/// array of distinct slot numbers in file order, empty if the key is absent.
 pub fn Index::lookup(self : Index, text : String) -> Array[Int32] {
   match self.hits.get(text) {
     Some(ids) => ids.copy()
@@ -42,6 +45,8 @@ pub fn Index::lookup(self : Index, text : String) -> Array[Int32] {
 }
 
 ///|
+/// Copy one slot's aliases and sequences, or return None for an invalid ID.
+/// Editing this copy does not change the index or the underlying font.
 pub fn Index::mapping(self : Index, id : Int32) -> Mapping? {
   guard id >= 0 && id < self.entries.length() else { return None }
   let m = self.entries[id]

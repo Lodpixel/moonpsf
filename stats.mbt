@@ -18,6 +18,8 @@ pub struct Coverage {
 }
 
 ///|
+/// Summarize distinct keys and sorted inclusive scalar ranges. Single-scalar
+/// sequences count as scalars; duplicate keys count once across all glyphs.
 pub fn Index::coverage(self : Index) -> Coverage {
   let mut mapped = 0
   for m in self.entries {
@@ -62,6 +64,9 @@ pub struct TextCoverage {
 }
 
 ///|
+/// Measure coverage of distinct input scalars, ignoring multi-scalar mappings.
+/// Missing code points are in first-seen order. Percent is 0–100 or None
+/// for an empty string.
 pub fn Index::text_coverage(self : Index, text : String) -> TextCoverage {
   let seen : Map[Char, Bool] = Map([])
   let missing = []

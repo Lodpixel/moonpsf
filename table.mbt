@@ -1,4 +1,6 @@
 ///|
+/// Editable Unicode keys for one glyph. Aliases are individual scalars;
+/// each sequence is a separate string. Both arrays may be empty.
 #derive(Debug, Eq)
 pub(all) struct Mapping {
   aliases : Array[Char]
@@ -27,6 +29,7 @@ fn read_segment(data : BytesView, format : Format) -> String raise FontError {
 }
 
 ///|
+/// Decode every mapping in glyph order, rejecting malformed or trailing data.
 /// None denotes an absent table, distinct from an explicit empty glyph mapping.
 pub fn mappings(data : Bytes) -> Array[Mapping]? raise FontError {
   let h = inspect(data)
