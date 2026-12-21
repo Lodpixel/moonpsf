@@ -33,6 +33,24 @@ python3 examples/demo.py > "$tmp/demo.psf"
 
 打开 `A.svg` 查看预览。对于 `.psf.gz`，先用 `gzip -dc font.psf.gz > "$tmp/font.psf"` 解压。`convert` 第三个参数是目标版本（1 或 2），输出文件必须尚不存在。`svg` 接受从 0 开始的十进制整数编号。执行成功返回 0，参数、格式及文件错误返回 2。错误信息写入 stderr，stdout 仅用于命令结果。
 
+## 字符覆盖与字体比较
+
+先运行快速体验中的构建命令并生成上面的 `digits.psf`。示例字体只包含数字 0–9。
+
+```sh
+"$psf" coverage "$tmp/digits.psf"
+# mapped=10/10 scalars=10 sequences=0
+# U+0030..U+0039
+"$psf" --json coverage "$tmp/digits.psf" '1112°C'
+# {"total":4,"covered":2,"percent":50,"missing":[176,67]}
+"$psf" diff "$tmp/demo.psf" "$tmp/copy.psf"
+```
+
+- `coverage FILE` / `Index::coverage()`：报告有映射的字形比例、不同单码点和多码点键的数量，合并连续码点为闭区间。无映射表时返回错误。
+- `coverage FILE TEXT` / `Index::text_coverage(text)`：按不同码点计算覆盖率，不进行组合或归一化。示例中 `1` 只计算一次，`°` 和 `C` 缺失，因此覆盖率为 2/4。空文本显示 `n/a`，JSON 省略 `percent`。
+- `diff BEFORE AFTER` / `compare_fonts(before, after)`：按相同编号比较共有字形。位图比较包含行尾填充位，尺寸变化时所有共有字形均视为改变。映射比较保留别名及序列的顺序，表从无到有或从有到无会标记所有共有编号。新增或删除的尾部编号由 `before_count` 和 `after_count` 确定。格式变化单独标记，不比较扩展头。发现差异仍返回 0。
+- 将 `--json` 放在 `info`、`lookup`、`missing`、`coverage`、`diff` 之前即可获得单个 JSON 结果。`lookup` 输出字形编号数组，`missing` 输出码点数组。JSON 中的码点为十进制整数。
+
 ## 库接口
 
 在 `moon.pkg` 中导入 `"local/moonpsf" @psf`。完整签名见 [pkg.generated.mbti](pkg.generated.mbti)。
@@ -70,6 +88,6 @@ python3 tests/cli.py
 python3 tests/corpus.py /usr/share/kbd/consolefonts
 ```
 
-`tests/corpus.py` 在临时目录将字体重写为 PSF2，原 PSF1 再转回 PSF1。逐次比较尺寸、字形数量、位图字节及 `psfgettable` 的输出。测试不安装字体，仓库不分发系统字体。
+`tests/corpus.py` 在临时目录将字体重写为 PSF2，原 PSF1 再转回 PSF1。逐次比较尺寸、字形数量、位图字节及 `psfgettable` 的输出，同时检查图集字形数、适用时的覆盖区间统计和转换前后的 `diff`。测试不安装字体，仓库不分发系统字体。
 
 格式参考：[Linux kbd — The PSF file format](https://github.com/legionus/kbd/blob/master/docs/doc/font-formats/font-formats-1.html)。[MIT](LICENSE) · [第三方依赖与素材来源](THIRD_PARTY.md)。

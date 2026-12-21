@@ -1,4 +1,5 @@
 """Exercise the native CLI on a generated font, including failure paths."""
+import json
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -27,6 +28,26 @@ with TemporaryDirectory() as tmp:
     assert image.attrib['viewBox'] == '0 0 28 27'
     assert len(image.findall('.//{*}title')) == 10
     run('atlas', src, '0', status=2)
+    run('--json', 'atlas', src, status=2)
+    assert run('coverage', src).splitlines() == [
+        'mapped=10/10 scalars=10 sequences=0', 'U+0030..U+0039']
+    assert json.loads(run('--json', 'info', src)) == {
+        'format': 'PSF2', 'glyphs': 10, 'width': 5, 'height': 7, 'unicode': True}
+    assert json.loads(run('--json', 'lookup', src, '9')) == [9]
+    assert json.loads(run('--json', 'missing', src, '1😀😀')) == [128512]
+    assert json.loads(run('--json', 'coverage', src))['ranges'] == [{'first': 48, 'last': 57}]
+    assert json.loads(run('--json', 'coverage', src, '1112°C')) == {
+        'covered': 2, 'total': 4, 'percent': 50, 'missing': [176, 67]}
+    assert run('coverage', src, '') == 'covered=0/0 (n/a)'
+    assert json.loads(run('--json', 'coverage', src, '')) == {'total': 0, 'covered': 0, 'missing': []}
+    modified = bytearray(src.read_bytes())
+    modified[32] ^= 128
+    modified[-2] = 65
+    other = Path(tmp) / 'modified.psf'
+    other.write_bytes(modified)
+    diff = json.loads(run('--json', 'diff', src, other))
+    assert diff['bitmap_changed'] == [0] and diff['mapping_changed'] == [9]
+    assert 'bitmap_changed=[]' in run('diff', src, src)
     src.write_bytes(data)
     assert run('info', src) == 'PSF2 1 glyphs 8x7 unicode=true'
     assert run('lookup', src, 'A\u030a') == '0'
