@@ -1,4 +1,14 @@
 ///|
+fn decimal(text : String) -> Int32 raise {
+  guard !text.is_empty() && text.all(c => c.is_ascii_digit()) else {
+    fail("Expected a non-negative decimal integer")
+  }
+  @string.parse_int(text, radix=10) catch {
+    _ => fail("Number exceeds 2147483647")
+  }
+}
+
+///|
 fn run(args : Array[String]) -> Unit raise {
   match args {
     [_, "info", path] => {
@@ -20,13 +30,11 @@ fn run(args : Array[String]) -> Unit raise {
       for id in @psf.index(@fs.read_file_to_bytes(path)).lookup(text) {
         println(id)
       }
+    [_, "atlas", path] => println(@psf.atlas(@fs.read_file_to_bytes(path)))
+    [_, "atlas", path, cols] =>
+      println(@psf.atlas(@fs.read_file_to_bytes(path), columns=decimal(cols)))
     [_, "svg", path, id] => {
-      guard !id.is_empty() && id.all(c => c.is_ascii_digit()) else {
-        fail("Expected a non-negative decimal glyph number")
-      }
-      let n = @string.parse_int(id, radix=10) catch {
-        _ => fail("Glyph number exceeds 2147483647")
-      }
+      let n = decimal(id)
       println(@psf.svg(@fs.read_file_to_bytes(path), n))
     }
     [_, "convert", path, target, dest] => {
@@ -40,7 +48,7 @@ fn run(args : Array[String]) -> Unit raise {
     }
     _ =>
       fail(
-        "moonpsf info FILE | lookup/missing FILE TEXT | svg FILE ID | convert FILE 1/2 NEWFILE",
+        "moonpsf info FILE | lookup/missing FILE TEXT | svg FILE ID | atlas FILE [COLUMNS] | convert FILE 1/2 NEWFILE",
       )
   }
 }

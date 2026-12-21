@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn atlas(Bytes, columns? : Int32, max_pixels? : Int32) -> String raise FontError
+
 pub fn convert(Bytes, Format) -> Bytes raise FontError
 
 pub fn encode(Bytes, Format, Array[Mapping]?) -> Bytes raise FontError

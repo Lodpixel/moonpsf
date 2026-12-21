@@ -21,6 +21,12 @@ def run(*args, status=0):
 with TemporaryDirectory() as tmp:
     src, dest = Path(tmp) / 'demo.psf', Path(tmp) / 'copy.psf'
     data = subprocess.check_output([sys.executable, 'examples/demo.py'])
+    src.write_bytes(subprocess.check_output([sys.executable, 'examples/digits.py']))
+    assert run('atlas', src, '10') == Path('examples/digits.svg').read_text().strip()
+    image = ET.fromstring(run('atlas', src, '4'))
+    assert image.attrib['viewBox'] == '0 0 28 27'
+    assert len(image.findall('.//{*}title')) == 10
+    run('atlas', src, '0', status=2)
     src.write_bytes(data)
     assert run('info', src) == 'PSF2 1 glyphs 8x7 unicode=true'
     assert run('lookup', src, 'A\u030a') == '0'

@@ -2,6 +2,19 @@
 
 用 MoonBit 读写 Linux 控制台点阵字体（PC Screen Font）。库直接处理解压后的 `Bytes`，不访问控制台；native CLI 使用 `moonbitlang/x/fs` 读写文件。支持 PSF1 和 PSF2 version 0。
 
+## 完整字体图集
+
+![MoonPSF 自绘数字图集](examples/digits.svg)
+
+`atlas FILE [COLUMNS]` 按编号排列所有字形，默认 16 列，可用于无映射表的字体。每格四周各留一个像素，悬停显示编号。以下命令可在快速体验的环境中重现上图：
+
+```sh
+python3 examples/digits.py > "$tmp/digits.psf"
+"$psf" atlas "$tmp/digits.psf" 10 > "$tmp/digits.svg"
+```
+
+库接口 `@psf.atlas(data, columns=10)` 默认限制整个画布为 1,048,576 像素，含边距和末行空格；可通过 `max_pixels` 调整。
+
 ## 快速体验
 
 在仓库根目录使用 MoonBit 工具链、C 编译器和 Python 3 运行。示例生成一个自绘字形，不依赖系统字体。
