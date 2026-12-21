@@ -1,5 +1,7 @@
 """Compare local fonts to kbd without installing or redistributing them."""
 import gzip
+import json
+import xml.etree.ElementTree as ET
 import struct
 import subprocess
 import sys
@@ -27,11 +29,24 @@ def check(font):
         src = Path(tmp) / 'input.psf'
         original = gzip.decompress(font.read_bytes())
         src.write_bytes(original)
+        _, _, count, _ = bitmap(original)
+        sheet = ET.fromstring(subprocess.check_output([CLI, 'atlas', src]))
+        if len(sheet.findall('.//{*}title')) != count:
+            raise ValueError(f'wrong atlas size: {font}')
+        has_table = original[2] & 6 if original[0] == 0x36 else original[12] & 1
+        if has_table:
+            stats = json.loads(subprocess.check_output([CLI, '--json', 'coverage', src]))
+            total = sum(r['last'] - r['first'] + 1 for r in stats['ranges'])
+            if total != stats['scalars'] or stats['glyphs'] != count:
+                raise ValueError(f'inconsistent coverage: {font}')
         for version in (['2', '1'] if original[0] == 0x36 else ['2']):
             dest = Path(tmp) / f'v{version}.psf'
             subprocess.run([CLI, 'convert', src, version, dest], check=True)
             if bitmap(original) != bitmap(dest.read_bytes()) or table(src) != table(dest):
                 raise ValueError(f'bitmap or Unicode mismatch: {font} -> PSF{version}')
+            diff = json.loads(subprocess.check_output([CLI, '--json', 'diff', src, dest]))
+            if diff['bitmap_changed'] or diff['mapping_changed'] or diff['table_presence_changed']:
+                raise ValueError(f'unexpected slot differences: {font}')
             src = dest
 
 
